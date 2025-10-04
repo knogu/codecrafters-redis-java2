@@ -1,5 +1,7 @@
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -46,7 +48,18 @@ public final class Handler {
             case ECHO -> new BulkString(args.getFirst());
             case GET -> new BulkString(dataStore.get(args.getFirst()));
             case SET -> {
-                dataStore.put(args.getFirst(), args.get(1));
+                // expiry
+                Optional<Duration> duration = Optional.empty();
+                if (3 <= args.size()) {
+                    if (args.get(2).equalsIgnoreCase("PX")) {
+                        final long millis = Long.parseLong(args.get(3));
+                        duration = Optional.of(Duration.ofMillis(millis));
+                    } else if (args.get(2).equalsIgnoreCase("EX")) {
+                        final long s = Long.parseLong(args.get(3));
+                        duration = Optional.of(Duration.ofSeconds(s));
+                    }
+                }
+                dataStore.put(args.getFirst(), args.get(1), duration);
                 yield new SimpleString("OK");
             }
         };
