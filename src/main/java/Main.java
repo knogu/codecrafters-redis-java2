@@ -48,22 +48,26 @@ public class Main {
 
                             int n = ch.read(in);
                             if (n == -1) { closeKey(key); continue; }
-
-                            if (n > 0) {
-                                in.clear();
-
-                                ByteBuffer out = ByteBuffer.wrap("+PONG\r\n".getBytes());
-                                ch.write(out);
-
-                                if (out.hasRemaining()) {
-                                    key.attach(out);
-                                    key.interestOps(key.interestOps() | SelectionKey.OP_WRITE);
-                                } else {
-                                    // if necessary to close
-                                    // closeKey(key);
-                                }
+                            if (n == 0) {
+                                continue;
                             }
 
+                            in.flip();
+                            byte[] bytes = new byte[in.remaining()];
+                            in.get(bytes);
+                            System.out.print("input: " + new String(bytes, StandardCharsets.UTF_8));
+                            in.clear();
+
+                            ByteBuffer out = ByteBuffer.wrap("+PONG\r\n".getBytes());
+                            ch.write(out);
+
+                            if (out.hasRemaining()) {
+                                key.attach(out);
+                                key.interestOps(key.interestOps() | SelectionKey.OP_WRITE);
+                            } else {
+                                // if necessary to close
+                                // closeKey(key);
+                            }
                         } else if (key.isWritable()) {
                             SocketChannel client = (SocketChannel) key.channel();
                             ByteBuffer buf = (ByteBuffer) key.attachment();
