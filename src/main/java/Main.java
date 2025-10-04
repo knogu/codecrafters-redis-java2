@@ -13,6 +13,8 @@ import java.util.Set;
 
 public class Main {
     public static void main(String[] args) throws IOException {
+        final DataStore dataStore = new DataStore();
+        final Handler handler = new Handler(dataStore);
         try (Selector selector = Selector.open();
              ServerSocketChannel server = ServerSocketChannel.open()) {
 
@@ -57,7 +59,7 @@ public class Main {
                             in.get(bytes);
                             final String strIn = new String(bytes, StandardCharsets.UTF_8);
                             System.out.println("strIn: " + strIn);
-                            String res = Handler.handle(strIn).encode();
+                            String res = handler.handle(strIn).encode();
                             in.clear();
 
                             ByteBuffer out = ByteBuffer.wrap(res.getBytes(StandardCharsets.UTF_8));

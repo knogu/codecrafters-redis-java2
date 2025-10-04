@@ -11,6 +11,9 @@ public class BulkString implements RespType {
 
     @Override
     public String encode() {
+        if (string == null) {
+            return "$-1\r\n";
+        }
         return "$" + string.length() + "\r\n" + string + "\r\n";
     }
 }

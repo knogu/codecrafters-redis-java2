@@ -6,35 +6,53 @@ import org.apache.commons.lang3.tuple.Pair;
 import com.google.common.base.Preconditions;
 
 public final class Handler {
-    private Handler() {}
+    private final DataStore dataStore;
+    
+    public Handler(DataStore dataStore) {
+        this.dataStore = dataStore;
+    }
 
     private enum Command {
         PING,
-        ECHO
+        ECHO,
+        GET,
+        SET
     }
 
     private static Pair<Command, List<String>> parse(String in) {
         final RespType inResp = RespParser.parse(in);
         Preconditions.checkState(inResp instanceof BulkStringArr);
         final String commandName = ((BulkStringArr) inResp).getFirst();
+        final List<String> args = ((BulkStringArr) inResp).getFromSecond();
         if ("PING".equals(commandName)) {
             return Pair.of(Command.PING, Collections.emptyList());
-        } else {
-            final List<String> args = ((BulkStringArr) inResp).getFromSecond();
+        } else if ("ECHO".equals(commandName)) {
             return Pair.of(Command.ECHO, args);
+        } else if ("GET".equalsIgnoreCase(commandName)) {
+            return Pair.of(Command.GET, args);
+        } else if ("SET".equalsIgnoreCase(commandName)) {
+            return Pair.of(Command.SET, args);
+        }
+        else {
+            throw new IllegalStateException("unknown command name " + commandName);
         }
     }
 
-    private static RespType handle(Pair<Command, List<String>> commandAndArg) {
+    private RespType handle(Pair<Command, List<String>> commandAndArg) {
         final Command command = commandAndArg.getLeft();
         final List<String> args = commandAndArg.getRight();
         return switch (command) {
             case PING -> new SimpleString("PONG");
             case ECHO -> new BulkString(args.getFirst());
+            case GET -> new BulkString(dataStore.get(args.getFirst()));
+            case SET -> {
+                dataStore.put(args.getFirst(), args.get(1));
+                yield new SimpleString("OK");
+            }
         };
     }
 
-    public static RespType handle(String in) {
+    public RespType handle(String in) {
         final Pair<Command, List<String>> commandAndArg = parse(in);
         return handle(commandAndArg);
     }
