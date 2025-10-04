@@ -55,10 +55,12 @@ public class Main {
                             in.flip();
                             byte[] bytes = new byte[in.remaining()];
                             in.get(bytes);
-                            System.out.print("input: " + new String(bytes, StandardCharsets.UTF_8));
+                            final String strIn = new String(bytes, StandardCharsets.UTF_8);
+                            System.out.println("strIn: " + strIn);
+                            String res = Handler.handle(strIn).encode();
                             in.clear();
 
-                            ByteBuffer out = ByteBuffer.wrap("+PONG\r\n".getBytes());
+                            ByteBuffer out = ByteBuffer.wrap(res.getBytes(StandardCharsets.UTF_8));
                             ch.write(out);
 
                             if (out.hasRemaining()) {
