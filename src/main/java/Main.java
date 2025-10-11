@@ -9,20 +9,38 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.Optional;
 import java.util.Set;
+
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
+
+import com.google.common.base.Preconditions;
 
 public class Main {
     public static void main(String[] args) throws IOException {
         int port = 6379;
+        String masterHostname = "";
+        Integer masterPort = -1;
         for (int i = 0; i < args.length; i++) {
-            if (args[i].equalsIgnoreCase("--port") && i + 1 < args.length) {
+            if ("--replicaof".equalsIgnoreCase(args[i]) && i + 1 < args.length) {
+                final String[] masterServerAddr = args[i + 1].split(" ");
+                Preconditions.checkState(masterServerAddr.length == 2);
+                masterHostname = masterServerAddr[0];
+                masterPort = Integer.valueOf(masterServerAddr[1]);
+                i++;
+            }
+            if ("--port".equalsIgnoreCase(args[i]) && i + 1 < args.length) {
                 port = Integer.parseInt(args[i + 1]);
                 i++;
             }
         }
 
         final DataStore dataStore = new DataStore();
-        final Handler handler = new Handler(dataStore);
+        final Optional<Pair<String, Integer>> masterAddr = StringUtils.isBlank(masterHostname) ?
+                                                           Optional.empty() :
+                                                           Optional.of(Pair.of(masterHostname, masterPort));
+        final Handler handler = new Handler(dataStore, masterAddr);
         try (Selector selector = Selector.open();
              ServerSocketChannel server = ServerSocketChannel.open()) {
 

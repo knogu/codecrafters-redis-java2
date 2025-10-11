@@ -9,9 +9,11 @@ import com.google.common.base.Preconditions;
 
 public final class Handler {
     private final DataStore dataStore;
-    
-    public Handler(DataStore dataStore) {
+    private final Optional<Pair<String, Integer>> masterAddr;
+
+    public Handler(DataStore dataStore, Optional<Pair<String, Integer>> masterAddr) {
         this.dataStore = dataStore;
+        this.masterAddr = masterAddr;
     }
 
     private enum Command {
@@ -66,7 +68,11 @@ public final class Handler {
                 yield new SimpleString("OK");
             }
             case INFO -> {
-                yield new BulkString("role:master");
+                if (masterAddr.isPresent()) {
+                    yield new BulkString("role:slave");
+                } else {
+                    yield new BulkString("role:master");
+                }
             }
         };
     }
