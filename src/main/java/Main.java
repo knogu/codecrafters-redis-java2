@@ -40,9 +40,18 @@ public class Main {
         final Optional<Pair<String, Integer>> masterAddr = StringUtils.isBlank(masterHostname) ?
                                                            Optional.empty() :
                                                            Optional.of(Pair.of(masterHostname, masterPort));
+        int handShakePhase = 0;
         final Handler handler = new Handler(dataStore, masterAddr);
         try (Selector selector = Selector.open();
              ServerSocketChannel server = ServerSocketChannel.open()) {
+
+            if (masterAddr.isPresent()) {
+                final InetSocketAddress masterAddress = new InetSocketAddress(masterAddr.get().getLeft(), masterAddr.get().getRight());
+                final SocketChannel masterChannel = SocketChannel.open();
+                masterChannel.configureBlocking(false);
+                masterChannel.connect(masterAddress);
+                masterChannel.register(selector, SelectionKey.OP_CONNECT);
+            }
 
             server.setOption(StandardSocketOptions.SO_REUSEADDR, true);
             server.configureBlocking(false);
@@ -60,6 +69,13 @@ public class Main {
 
                     try {
                         if (!key.isValid()) continue;
+                        if (key.isConnectable()) {
+                            SocketChannel ch = (SocketChannel) key.channel();
+                            ch.finishConnect();
+                            ch.register(selector, SelectionKey.OP_READ, ByteBuffer.allocate(8192));
+                            ByteBuffer out = ByteBuffer.wrap("*1\r\n$4\r\nPING\r\n".getBytes(StandardCharsets.UTF_8));
+                            ch.write(out);
+                        }
                         if (key.isAcceptable()) {
                             ServerSocketChannel ssc = (ServerSocketChannel) key.channel();
                             SocketChannel client = ssc.accept();
@@ -85,18 +101,42 @@ public class Main {
                             in.get(bytes);
                             final String strIn = new String(bytes, StandardCharsets.UTF_8);
                             System.out.println("strIn: " + strIn);
-                            String res = handler.handle(strIn).encode();
-                            in.clear();
-
-                            ByteBuffer out = ByteBuffer.wrap(res.getBytes(StandardCharsets.UTF_8));
-                            ch.write(out);
-
-                            if (out.hasRemaining()) {
-                                key.attach(out);
-                                key.interestOps(key.interestOps() | SelectionKey.OP_WRITE);
+                            if (strIn.contains("PONG")) { // replication handshake
+                                in.clear();
+                                final String listeningPortCommandStr = String.format("*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$4\r\n%d\r\n", port);
+                                ByteBuffer out = ByteBuffer.wrap(listeningPortCommandStr.getBytes(StandardCharsets.UTF_8));
+                                ch.write(out);
+                                handShakePhase += 1;
+                            } else if (strIn.contains("OK")) {
+                                in.clear();
+                                if (handShakePhase == 1) {
+                                    ByteBuffer out = ByteBuffer.wrap(
+                                            "*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n".getBytes(
+                                                    StandardCharsets.UTF_8));
+                                    ch.write(out);
+                                } else if (handShakePhase == 2) {
+                                    ByteBuffer out = ByteBuffer.wrap(
+                                            "*3\r\n$5\r\nPSYNC\r\n$1\r\n?\r\n$2\r\n-1\r\n".getBytes(
+                                                    StandardCharsets.UTF_8));
+                                    ch.write(out);
+                                }
+                                handShakePhase += 1;
+                            } else if (strIn.contains("FULLRESYNC")) {
+                                System.out.println("skipping fullResync");
                             } else {
-                                // if necessary to close
-                                // closeKey(key);
+                                String res = handler.handle(strIn).encode();
+                                in.clear();
+
+                                ByteBuffer out = ByteBuffer.wrap(res.getBytes(StandardCharsets.UTF_8));
+                                ch.write(out);
+
+                                if (out.hasRemaining()) {
+                                    key.attach(out);
+                                    key.interestOps(key.interestOps() | SelectionKey.OP_WRITE);
+                                } else {
+                                    // if necessary to close
+                                    // closeKey(key);
+                                }
                             }
                         } else if (key.isWritable()) {
                             SocketChannel client = (SocketChannel) key.channel();
