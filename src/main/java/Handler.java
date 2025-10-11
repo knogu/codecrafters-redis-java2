@@ -18,7 +18,8 @@ public final class Handler {
         PING,
         ECHO,
         GET,
-        SET
+        SET,
+        INFO
     }
 
     private static Pair<Command, List<String>> parse(String in) {
@@ -34,6 +35,8 @@ public final class Handler {
             return Pair.of(Command.GET, args);
         } else if ("SET".equalsIgnoreCase(commandName)) {
             return Pair.of(Command.SET, args);
+        } else if ("INFO".equalsIgnoreCase(commandName)){
+            return Pair.of(Command.INFO, args);
         }
         else {
             throw new IllegalStateException("unknown command name " + commandName);
@@ -61,6 +64,9 @@ public final class Handler {
                 }
                 dataStore.put(args.getFirst(), args.get(1), duration);
                 yield new SimpleString("OK");
+            }
+            case INFO -> {
+                yield new BulkString("role:master");
             }
         };
     }
