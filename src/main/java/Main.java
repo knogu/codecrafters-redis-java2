@@ -13,6 +13,14 @@ import java.util.Set;
 
 public class Main {
     public static void main(String[] args) throws IOException {
+        int port = 6379;
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equalsIgnoreCase("--port") && i + 1 < args.length) {
+                port = Integer.parseInt(args[i + 1]);
+                i++;
+            }
+        }
+
         final DataStore dataStore = new DataStore();
         final Handler handler = new Handler(dataStore);
         try (Selector selector = Selector.open();
@@ -20,7 +28,7 @@ public class Main {
 
             server.setOption(StandardSocketOptions.SO_REUSEADDR, true);
             server.configureBlocking(false);
-            server.bind(new InetSocketAddress(6379));
+            server.bind(new InetSocketAddress(port));
             server.register(selector, SelectionKey.OP_ACCEPT);
 
             while (true) {
