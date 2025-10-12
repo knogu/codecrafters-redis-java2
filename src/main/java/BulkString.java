@@ -10,7 +10,7 @@ public class BulkString implements RespType {
     }
 
     @Override
-    public String encode() {
+    public String encodeStr() {
         if (string == null) {
             return "$-1\r\n";
         }

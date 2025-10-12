@@ -1,3 +1,9 @@
+import java.nio.charset.StandardCharsets;
+
 interface RespType {
-    String encode();
+    String encodeStr();
+
+    default byte[] encode() {
+        return encodeStr().getBytes(StandardCharsets.UTF_8);
+    }
 }

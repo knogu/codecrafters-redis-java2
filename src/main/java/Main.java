@@ -124,10 +124,9 @@ public class Main {
                             } else if (strIn.contains("FULLRESYNC")) {
                                 System.out.println("skipping fullResync response");
                             } else {
-                                String res = handler.handle(strIn).encode();
                                 in.clear();
 
-                                ByteBuffer out = ByteBuffer.wrap(res.getBytes(StandardCharsets.UTF_8));
+                                final ByteBuffer out = ByteBuffer.wrap(handler.handle(strIn).encode());
                                 ch.write(out);
 
                                 if (out.hasRemaining()) {

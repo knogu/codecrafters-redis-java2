@@ -6,7 +6,7 @@ public class SimpleString implements RespType {
     }
 
     @Override
-    public String encode() {
+    public String encodeStr() {
         return '+' + string + "\r\n";
     }
 }

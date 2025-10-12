@@ -20,7 +20,7 @@ public class BulkStringArr implements RespType {
     }
 
     @Override
-    public String encode() {
+    public String encodeStr() {
         // todo
         return "";
     }

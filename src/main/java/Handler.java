@@ -77,7 +77,7 @@ public final class Handler {
                 yield new BulkString("OK");
             }
             case PSYNC -> {
-                yield new SimpleString("FULLRESYNC 8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb 0");
+                yield new EmtpyRdbFullSyncRes();
             }
         };
     }
