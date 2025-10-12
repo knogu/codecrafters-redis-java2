@@ -17,13 +17,19 @@ public final class Handler {
     }
 
     private enum Command {
-        PING,
-        ECHO,
-        GET,
-        SET,
-        INFO,
-        REPLCONF,
-        PSYNC
+        PING(ReplicationBehavior.NOOP),
+        ECHO(ReplicationBehavior.NOOP),
+        GET(ReplicationBehavior.NOOP),
+        SET(ReplicationBehavior.PROPAGATE),
+        INFO(ReplicationBehavior.NOOP),
+        REPLCONF(ReplicationBehavior.START),
+        PSYNC(ReplicationBehavior.NOOP);
+
+        final ReplicationBehavior replicationBehavior;
+
+        Command(ReplicationBehavior replicationBehavior) {
+            this.replicationBehavior = replicationBehavior;
+        }
     }
 
     // todo: refactor
@@ -82,8 +88,8 @@ public final class Handler {
         };
     }
 
-    public RespType handle(String in) {
+    public Pair<RespType, ReplicationBehavior> handle(String in) {
         final Pair<Command, List<String>> commandAndArg = parse(in);
-        return handle(commandAndArg);
+        return Pair.of(handle(commandAndArg), commandAndArg.getLeft().replicationBehavior);
     }
 }

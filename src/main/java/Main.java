@@ -58,6 +58,8 @@ public class Main {
             server.bind(new InetSocketAddress(port));
             server.register(selector, SelectionKey.OP_ACCEPT);
 
+            SocketChannel replicaChannel = null;
+
             while (true) {
                 selector.select();
                 Set<SelectionKey> keys = selector.selectedKeys();
@@ -124,10 +126,21 @@ public class Main {
                             } else if (strIn.contains("FULLRESYNC")) {
                                 System.out.println("skipping fullResync response");
                             } else {
-                                in.clear();
-
-                                final ByteBuffer out = ByteBuffer.wrap(handler.handle(strIn).encode());
+                                final Pair<RespType, ReplicationBehavior> result = handler.handle(strIn);
+                                final ByteBuffer out = ByteBuffer.wrap(result.getLeft().encode());
                                 ch.write(out);
+                                switch (result.getRight()) {
+                                    case START -> {
+                                        replicaChannel = ch;
+                                    }
+                                    case PROPAGATE -> {
+                                        if (replicaChannel != null) {
+                                            replicaChannel.write(ByteBuffer.wrap(strIn.getBytes(StandardCharsets.UTF_8)));
+                                        }
+                                    }
+                                    case NOOP -> {}
+                                }
+                                in.clear();
 
                                 if (out.hasRemaining()) {
                                     key.attach(out);
@@ -143,7 +156,9 @@ public class Main {
 
                             if (buf != null) {
                                 client.write(buf);
-                                if (!buf.hasRemaining()) {
+                                if (buf.hasRemaining()) {
+                                    System.out.println("couldn't write all data");
+                                } else {
                                     buf.clear();
                                     key.interestOps(key.interestOps() & ~SelectionKey.OP_WRITE);
                                 }
