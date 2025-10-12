@@ -122,7 +122,7 @@ public class Main {
                                 }
                                 handShakePhase += 1;
                             } else if (strIn.contains("FULLRESYNC")) {
-                                System.out.println("skipping fullResync");
+                                System.out.println("skipping fullResync response");
                             } else {
                                 String res = handler.handle(strIn).encode();
                                 in.clear();

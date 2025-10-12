@@ -1,5 +1,4 @@
 import java.time.Duration;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
@@ -24,6 +23,7 @@ public final class Handler {
         SET,
         INFO,
         REPLCONF,
+        PSYNC
     }
 
     // todo: refactor
@@ -32,22 +32,12 @@ public final class Handler {
         Preconditions.checkState(inResp instanceof BulkStringArr);
         final String commandName = ((BulkStringArr) inResp).getFirst();
         final List<String> args = ((BulkStringArr) inResp).getFromSecond();
-        if ("PING".equals(commandName)) {
-            return Pair.of(Command.PING, Collections.emptyList());
-        } else if ("ECHO".equals(commandName)) {
-            return Pair.of(Command.ECHO, args);
-        } else if ("GET".equalsIgnoreCase(commandName)) {
-            return Pair.of(Command.GET, args);
-        } else if ("SET".equalsIgnoreCase(commandName)) {
-            return Pair.of(Command.SET, args);
-        } else if ("INFO".equalsIgnoreCase(commandName)){
-            return Pair.of(Command.INFO, args);
-        } else if ("REPLCONF".equalsIgnoreCase(commandName)) {
-            return Pair.of(Command.REPLCONF, args);
+        for (var command : Command.values()) {
+            if (command.name().equalsIgnoreCase(commandName)) {
+                return Pair.of(command, args);
+            }
         }
-        else {
-            throw new IllegalStateException("unknown command name " + commandName);
-        }
+        throw new IllegalStateException("unknown command name " + commandName);
     }
 
     private RespType handle(Pair<Command, List<String>> commandAndArg) {
@@ -85,6 +75,9 @@ public final class Handler {
             }
             case REPLCONF -> {
                 yield new BulkString("OK");
+            }
+            case PSYNC -> {
+                yield new SimpleString("FULLRESYNC 8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb 0");
             }
         };
     }
