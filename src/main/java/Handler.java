@@ -22,9 +22,11 @@ public final class Handler {
         ECHO,
         GET,
         SET,
-        INFO
+        INFO,
+        REPLCONF,
     }
 
+    // todo: refactor
     private static Pair<Command, List<String>> parse(String in) {
         final RespType inResp = RespParser.parse(in);
         Preconditions.checkState(inResp instanceof BulkStringArr);
@@ -40,6 +42,8 @@ public final class Handler {
             return Pair.of(Command.SET, args);
         } else if ("INFO".equalsIgnoreCase(commandName)){
             return Pair.of(Command.INFO, args);
+        } else if ("REPLCONF".equalsIgnoreCase(commandName)) {
+            return Pair.of(Command.REPLCONF, args);
         }
         else {
             throw new IllegalStateException("unknown command name " + commandName);
@@ -78,6 +82,9 @@ public final class Handler {
                     joiner.add("master_repl_offset:0"); // todo: fill correct value
                     yield new BulkString(joiner.toString());
                 }
+            }
+            case REPLCONF -> {
+                yield new BulkString("OK");
             }
         };
     }
